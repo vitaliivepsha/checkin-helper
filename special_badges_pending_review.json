@@ -23,5 +23,10 @@
     "url": "https://untappd.com/blog/new-badge-samuel-adams-boston-lager/1980",
     "note": "Samuel Adams Boston Lager badge (Dec 1-31, 2026): criteria is 'check in any one (1) Samuel Adams Boston Lager' - a specific-beer/brewery match (not a style or country), which this schema's kind:style/kind:country matcher can't compute. Badge artwork found: https://assets.untappd.com/promo/3598b02b2d_sablblog.jpg.",
     "foundAt": "2026-12-01"
+  },
+  {
+    "url": "https://untappd.com/blog/new-badge-hopadillo-texas-ipa/1981",
+    "note": "Hopadillo Texas IPA badge (Karbach brewery, Dec 2-31, 2026): criteria is 'check in any one (1) Karbach Hopadillo Texas IPA' - a specific-beer/brewery match (not a style or country), which this schema's kind:style/kind:country matcher can't compute. Badge artwork found: https://assets.untappd.com/promo/9e2301c68e_blog-Hopadillo_Texas_IPA.jpg.",
+    "foundAt": "2026-12-02"
   }
 ]
