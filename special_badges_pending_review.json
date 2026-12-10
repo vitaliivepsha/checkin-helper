@@ -28,5 +28,10 @@
     "url": "https://untappd.com/blog/new-badge-hopadillo-texas-ipa/1981",
     "note": "Hopadillo Texas IPA badge (Karbach brewery, Dec 2-31, 2026): criteria is 'check in any one (1) Karbach Hopadillo Texas IPA' - a specific-beer/brewery match (not a style or country), which this schema's kind:style/kind:country matcher can't compute. Badge artwork found: https://assets.untappd.com/promo/9e2301c68e_blog-Hopadillo_Texas_IPA.jpg.",
     "foundAt": "2026-12-02"
+  },
+  {
+    "url": "https://untappd.com/blog/new-badge-flying-saucer-yule-fuel/1986",
+    "note": "Flying Saucer Yule Fuel badge (Dec 12-26, 2026): criteria is 'check in at any one (1) Flying Saucer location' - a venue-chain match, not a style or country. special_badges.json's reader (badge_stats.compute_special_badges) only ever computes kind:style/kind:country matches - a 'venueChain' field is carried through to the output row but never matched against any beer/venue data - so this can't be computed yet. Badge artwork found: https://assets.untappd.com/promo/2df19b0e2c__Yule_Fuel_blog.jpg.",
+    "foundAt": "2026-12-10"
   }
 ]
