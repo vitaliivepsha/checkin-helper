@@ -28,5 +28,15 @@
     "url": "https://untappd.com/blog/new-badge-hopadillo-texas-ipa/1981",
     "note": "Hopadillo Texas IPA badge (Karbach brewery, Dec 2-31, 2026): criteria is 'check in any one (1) Karbach Hopadillo Texas IPA' - a specific-beer/brewery match (not a style or country), which this schema's kind:style/kind:country matcher can't compute. Badge artwork found: https://assets.untappd.com/promo/9e2301c68e_blog-Hopadillo_Texas_IPA.jpg.",
     "foundAt": "2026-12-02"
+  },
+  {
+    "url": "https://untappd.com/blog/new-badge-flying-saucer-yule-fuel/1986",
+    "note": "Flying Saucer Yule Fuel badge (Dec 12-26, 2026): criteria is 'check in at any one (1) Flying Saucer location' - a venue-chain match, not a style or country, which this schema's kind:style/kind:country matcher can't compute (venueChain is carried through badge_stats.py as a passthrough field but isn't actually counted). Badge artwork/header image: https://assets.untappd.com/promo/2df19b0e2c__Yule_Fuel_blog.jpg (not confirmed as true badge-icon artwork vs. a blog header banner).",
+    "foundAt": "2026-12-13"
+  },
+  {
+    "url": "https://untappd.com/blog/untappd-check-in-challenge-week-6/1985",
+    "note": "Untappd Check-In Challenge Week 6 (Dec 7-13, 2026): criteria is 'check in any whiskey or scotch' - a spirits category, not a beer style this app's check-in data would carry at all (this is a beer check-in tracker), so it's not computable here regardless of the style/country matcher's limits. No badge-specific artwork found (only the shared Season 1 header/OG image). Note this badge's window closes the same day as this check (2026-12-13), so it may already be expired by the time anyone reads this - low priority to resolve further.",
+    "foundAt": "2026-12-13"
   }
 ]
