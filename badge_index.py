@@ -69,7 +69,7 @@ def _load() -> dict:
 def _save(data: dict) -> None:
     tmp_path = _path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     json_store.replace_file(tmp_path, _path)
 
 
@@ -121,7 +121,7 @@ def _load_sync() -> dict:
 def _save_sync(data: dict) -> None:
     tmp_path = _sync_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     json_store.replace_file(tmp_path, _sync_path)
 
 

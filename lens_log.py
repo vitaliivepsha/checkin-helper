@@ -53,7 +53,7 @@ def _load() -> dict:
 def _save() -> None:
     tmp = _path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(_mirror, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(json.dumps(_mirror, ensure_ascii=False, separators=(",", ":")))
     json_store.replace_file(tmp, _path)
 
 
