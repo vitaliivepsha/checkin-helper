@@ -28,3 +28,13 @@ def test_the_userscript_reports_its_own_version_to_the_bot():
     header = re.search(r"@version\s+([0-9.]+)", source).group(1)
     label = re.search(r'client:\s*"userscript ([0-9.]+)"', source).group(1)
     assert label == header
+
+
+@pytest.mark.skipif(shutil.which("node") is None or not HAS_JSDOM, reason="node or jsdom (npm install) is missing")
+def test_the_mini_app_loads_without_errors_and_shows_the_owner_usage_breakdown():
+    result = subprocess.run(
+        ["node", str(ROOT / "tests" / "js" / "app_smoke.test.js")],
+        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "errors: none" in result.stdout and "breakdown visible: true" in result.stdout

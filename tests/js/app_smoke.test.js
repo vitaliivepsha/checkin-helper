@@ -1,0 +1,46 @@
+// Smoke test of the Mini App: index.html + app.js load in jsdom (Telegram and fetch stubbed) without any exception, and the
+// owner's "who spent the MCP tokens" breakdown opens. A syntax or start-up error in app.js blanks the whole app.
+// Run by tests/test_lens_clients_js.py.
+const fs = require("fs");
+const path = require("path");
+const { JSDOM, VirtualConsole } = require("jsdom");
+
+const root = path.resolve(__dirname, "..", "..", "webapp") + path.sep;
+const html = fs.readFileSync(root + "index.html", "utf8").replace(/<script[^>]*src=[^>]*><\/script>/g, "");
+const errors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", (e) => errors.push("jsdomError: " + (e.detail || e.message || e)));
+vc.on("error", (e) => errors.push("console.error: " + e));
+const dom = new JSDOM(html, { url: "https://example.test/checkin", runScripts: "outside-only", pretendToBeVisual: true, virtualConsole: vc });
+const w = dom.window;
+const noop = () => {};
+const handler = { get: (t, k) => (k in t ? t[k] : (k === "initData" ? "" : noop)) };
+w.Telegram = { WebApp: new Proxy({ initDataUnsafe: { user: { id: 1, language_code: "uk" } }, BackButton: new Proxy({}, handler), HapticFeedback: new Proxy({}, handler), MainButton: new Proxy({}, handler), colorScheme: "light", themeParams: {}, platform: "tdesktop", version: "7.0" }, handler) };
+const calls = [];
+w.fetch = async (url, opts) => {
+  calls.push(String(url));
+  const body = String(url).includes("/usage")
+    ? { limit: 100, remaining: 40, mcpCalls: { "auto_toast:ab12": { lastHour: 5, total: 9 }, "lens_lookup:ab12": { lastHour: 2, total: 2 }, _since: 1760000000 } }
+    : {};
+  return { ok: true, status: 200, json: async () => body };
+};
+w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener: noop, addEventListener: noop }));
+try {
+  w.eval(fs.readFileSync(root + "app.js", "utf8"));
+} catch (e) {
+  errors.push("EVAL: " + e.stack.split("\n").slice(0, 3).join(" | "));
+}
+setTimeout(async () => {
+  const wrap = w.document.getElementById("usage-wrap");
+  if (wrap) {
+    wrap.classList.remove("hidden");
+    wrap.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  const box = w.document.getElementById("usage-breakdown");
+  console.log("errors:", errors.length ? JSON.stringify(errors) : "none");
+  console.log("usage calls made:", calls.filter((c) => c.includes("/usage")).length);
+  console.log("breakdown visible:", box && !box.classList.contains("hidden"));
+  console.log("breakdown text:", box ? box.textContent.replace(/\s+/g, " ").slice(0, 200) : null);
+  process.exit(errors.length ? 1 : 0);
+}, 1500);
