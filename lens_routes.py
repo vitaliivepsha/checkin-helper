@@ -108,6 +108,7 @@ async def handle_lens_lookup(request: web.Request) -> web.Response:
     sources) - deliberately no badge computation here, out of scope for
     "should I buy this" browsing (unlike /scan's own use of the same
     resolver)."""
+    untappd_mcp.set_caller("lens_lookup")
     if not _lens_authorized(request):
         return ws._json_error("unauthorized", 401)
 
@@ -400,6 +401,7 @@ async def _run_shop_crawl() -> dict:
     SHOP_CRAWL_MAX_RESOLVES per run, recording each outcome in lens_log.
     Costs no tokens and no Untappd API quota (search_beers is the free search
     index, same as the lens)."""
+    untappd_mcp.set_caller("lens_crawl")
     global _shop_crawl_running
     if _shop_crawl_running:
         return {}

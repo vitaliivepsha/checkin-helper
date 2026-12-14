@@ -1643,6 +1643,8 @@ async def handle_usage(request: web.Request) -> web.Response:
         "directUsage": direct_usage,
         # Who spent the direct pool (per caller label, last hour + since start).
         "directCalls": untappd_direct.get_call_stats() if is_owner else None,
+        # The same for the MCP tokens (per caller and token fingerprint) - who keeps the owner's token near 0.
+        "mcpCalls": untappd_mcp.get_call_stats() if is_owner else None,
     })
 
 
@@ -3370,6 +3372,7 @@ async def _had_it_backfill_loop() -> None:
     of how much quota sat unused (see _venue_backfill_loop's own note - same
     change, same reasoning, its own independent quota consumer)."""
     untappd_direct.set_caller("had_it_backfill")
+    untappd_mcp.set_caller("had_it_backfill")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         try:
@@ -3462,6 +3465,7 @@ async def _venue_backfill_loop() -> None:
     across many days, with badge discovery (badge_index.record, called
     from this same walk below) stalled the entire time."""
     untappd_direct.set_caller("venue_backfill")
+    untappd_mcp.set_caller("venue_backfill")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         try:
@@ -3646,6 +3650,7 @@ async def _auto_toast_loop() -> None:
     auto_toast.peek_owner_turn's docstring) - so turning this on doesn't
     retroactively toast years of everyone's history in one burst."""
     untappd_direct.set_caller("auto_toast")
+    untappd_mcp.set_caller("auto_toast")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         try:
@@ -3871,6 +3876,7 @@ async def _comment_watch_loop() -> None:
     there's only ever one "target" per owner (their own check-ins), unlike
     auto-toast's many watched friends."""
     untappd_direct.set_caller("comment_watch")
+    untappd_mcp.set_caller("comment_watch")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         try:
@@ -4023,6 +4029,7 @@ async def _badge_index_sync_loop() -> None:
     forever if DIRECT_TOKEN isn't configured, same guard as
     _festival_watch_venue_loop."""
     untappd_direct.set_caller("badge_sync")
+    untappd_mcp.set_caller("badge_sync")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         try:

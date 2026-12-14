@@ -57,3 +57,20 @@ def test_moved_code_reads_shared_settings_from_webapp_server_at_call_time(monkey
     monkeypatch.setattr(ws, "LENS_API_TOKEN", "other")
     assert not lens_routes._lens_authorized(Req())
     assert ws._lens_authorized is lens_routes._lens_authorized      # re-exported under the old name
+
+
+@pytest.mark.parametrize("module", SPLIT_MODULES)
+def test_every_ws_attribute_a_split_module_reads_exists_in_webapp_server(module):
+    # `ws.NAME` is looked up only when the line runs; a name that was never in (or has left) webapp_server would be an
+    # AttributeError in a rarely used path - the class of mistake tests cannot be relied on to reach.
+    import ast
+
+    import webapp_server
+
+    tree = ast.parse((ROOT / f"{module}.py").read_text(encoding="utf-8"))
+    used = {
+        node.attr for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "ws"
+    }
+    missing = sorted(name for name in used if not hasattr(webapp_server, name))
+    assert missing == [], f"{module} reads ws.<name> that webapp_server does not have: {missing}"

@@ -569,6 +569,7 @@ async def _festival_watch_venue_loop() -> None:
     lower-than-limit page would leave nothing missed - min_id already
     bounds the query so nothing in between is skipped either way."""
     untappd_direct.set_caller("festival_venue")
+    untappd_mcp.set_caller("festival_venue")
     await asyncio.sleep(5)  # let the server finish binding first
     while True:
         # Default floor - overwritten below once `targets` is known; stays

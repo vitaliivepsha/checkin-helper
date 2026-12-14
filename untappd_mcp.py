@@ -11,11 +11,16 @@ attributed to their own account; the shared UNTAPPD_MCP_URL endpoint is the
 only thing that stays global.
 """
 
+import collections
+import contextlib
+import contextvars
+import hashlib
 import itertools
 import json
 import re
 import logging
 import os
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -67,6 +72,56 @@ class UntappdMalformedResponse(UntappdMCPError):
     """
 
 
+# Who spends the Untappd MCP tokens. The server only reports what is LEFT, never who used it, so every call is counted
+# under a label the caller sets (a loop sets its own once at its start - a loop is one asyncio task; a one-off wraps
+# its call in `with caller("...")`), plus a short fingerprint of the token (one per connected user - the fingerprint
+# is a hash prefix, never the token). Unlabelled calls count as "other" (a user's own search/check-in). In memory
+# only: resets when the process restarts, i.e. on every deploy.
+_caller_var: contextvars.ContextVar[str] = contextvars.ContextVar("untappd_mcp_caller", default="other")
+_call_times: dict[str, collections.deque] = {}
+_call_totals: dict[str, int] = {}
+_stats_since = time.time()
+_LOG_EVERY_CALLS = 25
+_FREE_TOOLS = frozenset({"get_untappd_api_usage"})   # reads headers only, costs no Untappd call
+
+
+def set_caller(label: str) -> None:
+    """Labels every MCP call made from the current asyncio task from now on."""
+    _caller_var.set(label)
+
+
+@contextlib.contextmanager
+def caller(label: str):
+    token = _caller_var.set(label)
+    try:
+        yield
+    finally:
+        _caller_var.reset(token)
+
+
+def _record_call(tool: str, token: str) -> None:
+    if tool in _FREE_TOOLS:
+        return
+    key = f"{_caller_var.get()}:{hashlib.sha256(token.encode()).hexdigest()[:4]}"
+    times = _call_times.setdefault(key, collections.deque())
+    times.append(time.time())
+    _call_totals[key] = _call_totals.get(key, 0) + 1
+    if sum(_call_totals.values()) % _LOG_EVERY_CALLS == 0:
+        logger.info("MCP calls by caller:token: %s", get_call_stats())
+
+
+def get_call_stats() -> dict:
+    """{"label:token-fingerprint": {"lastHour": n, "total": n}} since the process started, plus "_since". Free."""
+    cutoff = time.time() - 3600
+    out: dict = {}
+    for key, times in _call_times.items():
+        while times and times[0] < cutoff:
+            times.popleft()
+        out[key] = {"lastHour": len(times), "total": _call_totals.get(key, 0)}
+    out["_since"] = int(_stats_since)
+    return out
+
+
 def _get_client() -> httpx.AsyncClient:
     global _client
     if _client is None:
@@ -112,6 +167,7 @@ async def _call_tool(name: str, arguments: dict, token: str) -> dict:
         raise UntappdMCPError("UNTAPPD_MCP_URL not configured")
     if not token:
         raise UntappdMCPError("no Untappd token provided")
+    _record_call(name, token)
 
     payload = {
         "jsonrpc": "2.0",
