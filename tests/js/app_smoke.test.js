@@ -21,7 +21,10 @@ w.fetch = async (url, opts) => {
   calls.push(String(url));
   const body = String(url).includes("/usage")
     ? { limit: 100, remaining: 40, mcpCalls: { "auto_toast:ab12": { lastHour: 5, total: 9 }, "lens_lookup:ab12": { lastHour: 2, total: 2 }, _since: 1760000000 } }
-    : {};
+    : String(url).includes("/checkin/search")
+      ? { beers: [{ beerId: 5, name: "Smoky", brewery: "B", badgeHint: { level: { badge: "<Smoke>", level: 2, left: 1 }, special: { badge: "Week 5", daysRemaining: 2 } } },
+                  { beerId: 6, name: "Plain", brewery: "B" }] }
+      : {};
   return { ok: true, status: 200, json: async () => body };
 };
 w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener: noop, addEventListener: noop }));
@@ -38,6 +41,15 @@ setTimeout(async () => {
     await new Promise((r) => setTimeout(r, 300));
   }
   const box = w.document.getElementById("usage-breakdown");
+  const input = w.document.getElementById("search-input");
+  if (input) {
+    input.value = "smo";
+    input.dispatchEvent(new w.Event("input", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 900));
+  }
+  const rows = Array.from(w.document.querySelectorAll("#results .result-row"));
+  console.log("hint rows:", rows.length, "labels:", rows.map((r) => r.querySelectorAll(".badge-hint").length).join(","),
+    "escaped:", rows.length > 0 && !rows[0].innerHTML.includes("<smoke>"));
   console.log("errors:", errors.length ? JSON.stringify(errors) : "none");
   console.log("usage calls made:", calls.filter((c) => c.includes("/usage")).length);
   console.log("breakdown visible:", box && !box.classList.contains("hidden"));

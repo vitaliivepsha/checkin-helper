@@ -319,6 +319,26 @@ def _special_badge_active(badge: dict, today: datetime.date) -> bool:
     return start <= today <= end
 
 
+def special_badges_for_beer(style: str, country: str, today: datetime.date | None = None) -> list[dict]:
+    """[{"badge", "daysRemaining"}] of the running time-limited badges a beer of this style / from this country
+    counts for. Venue-bound ones are left out - a beer list has no check-in place."""
+    today = today or datetime.date.today()
+    out = []
+    for badge in _special_badges:
+        if not _special_badge_active(badge, today) or badge.get("venueChain"):
+            continue
+        kind, hit = badge.get("kind"), False
+        if kind == "style" and style:
+            exact, substring = _split_style_matchers(badge.get("styles", []))
+            hit = _style_matches(style, exact, substring)
+        elif kind == "country" and country:
+            hit = country.lower() in {c.lower() for c in badge.get("countries", [])}
+        if hit:
+            days = (datetime.date.fromisoformat(badge["activeUntil"]) - today).days
+            out.append({"badge": badge["badge"], "daysRemaining": days})
+    return out
+
+
 def compute_special_badges(beers: dict, today: datetime.date | None = None) -> list[dict]:
     """Untappd's own time-limited promotional badges (special_badges.json,
     hand-curated from untappd.com/blog's "New Badge: X" posts - see that

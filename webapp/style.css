@@ -1472,3 +1472,16 @@ body.public-map .brewery-session-stats { display: none; }
   pointer-events: auto; cursor: pointer; width: 16px; height: 16px; border-radius: 50%;
   background: var(--button); border: 3px solid var(--bg);
 }
+
+/* What an untried beer does for the viewer's badges (app.js badgeHintHtml). */
+.badge-hints { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.badge-hint {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 2px 7px; border-radius: 8px; border: 1px solid var(--hint);
+  font-size: 12px; line-height: 1.35; color: var(--hint);
+}
+.badge-hint .icon { width: 12px; height: 12px; flex: none; }
+.badge-hint-new { background: var(--button); border-color: var(--button); color: var(--button-text); font-weight: 600; }
+.badge-hint-special { border-color: var(--button); color: var(--text); }
+.badge-filter { width: auto; margin: 6px 0 2px; padding: 6px 12px; }
+.badge-filter.hidden { display: none; }

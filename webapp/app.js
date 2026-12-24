@@ -1603,6 +1603,32 @@
     showScreen("session-beers");
   }
 
+  // What an untried beer does for the viewer's badges (server: badge_hints.py): a new level, one left after it,
+  // or a running time-limited badge. Nothing for everyone else.
+  function badgeHintHtml(b) {
+    const hint = b.badgeHint;
+    if (!hint) return "";
+    const tags = [];
+    if (hint.level) {
+      const isNew = hint.level.left === 1;
+      const text = T(isNew ? "app_badge_hint_new" : "app_badge_hint_near", { badge: hint.level.badge, level: hint.level.level });
+      tags.push(`<span class="badge-hint${isNew ? " badge-hint-new" : ""}">${ICON_AWARD}<span>${escapeHtml(text)}</span></span>`);
+    }
+    if (hint.special) {
+      const days = hint.special.daysRemaining;
+      const text = T(days > 0 ? "app_badge_hint_special" : "app_badge_hint_special_today", { badge: hint.special.badge, days });
+      tags.push(`<span class="badge-hint badge-hint-special">${ICON_TROPHY}<span>${escapeHtml(text)}</span></span>`);
+    }
+    return tags.length ? `<div class="badge-hints">${tags.join("")}</div>` : "";
+  }
+
+  // "Only beers that give a new level" - a filter over the session list, off again for every other session.
+  let sessionNewLevelOnly = false;
+  $("session-newlevel-filter").addEventListener("click", () => {
+    sessionNewLevelOnly = !sessionNewLevelOnly;
+    fetchSessionBeers();
+  });
+
   async function fetchSessionBeers() {
     if (!state.currentSession) return;
     const query = $("session-search-input").value.trim();
@@ -1618,9 +1644,19 @@
       $("session-beers-status").textContent = T("app_list_load_failed");
       return;
     }
-    const beers = data.beers || [];
+    let beers = data.beers || [];
+    const newLevel = (b) => b.badgeHint && b.badgeHint.level && b.badgeHint.level.left === 1;
+    const newLevelCount = beers.filter(newLevel).length;
+    if (!newLevelCount) sessionNewLevelOnly = false;
+    const filterBtn = $("session-newlevel-filter");
+    filterBtn.classList.toggle("hidden", !newLevelCount);
+    filterBtn.classList.toggle("active", sessionNewLevelOnly);
+    filterBtn.setAttribute("aria-pressed", String(sessionNewLevelOnly));
+    filterBtn.textContent = T("app_badge_filter", { n: newLevelCount });
+    if (sessionNewLevelOnly) beers = beers.filter(newLevel);
     $("session-beers-status").textContent = beers.length ? "" : T("app_nothing_found");
     const listEl = $("session-beers-list");
+    listEl.innerHTML = ""; // a second tap on the filter can overlap the first request
     beers.forEach((b) => {
       const row = document.createElement("div");
       row.className = "result-row" + (b.hadIt ? " had-it" : "");
@@ -1634,6 +1670,7 @@
           <div class="result-name"><span class="result-name-text">${escapeHtml(b.name || "")}</span>${ratingBadge(b)}</div>
           ${metaLine(b.brewery)}
           ${metaChips(b)}
+          ${badgeHintHtml(b)}
         </div>
         <div class="row-actions">
           <button class="untappd-link-btn" title="${escapeHtml(T("app_open_in_untappd"))}">${ICON_LINK}</button>
@@ -1693,6 +1730,7 @@
       <div class="result-main">
         <div class="result-name"><span class="result-name-text">${escapeHtml(b.name || "")}</span>${ratingBadge(b)}</div>
         ${metaChips(b)}
+        ${badgeHintHtml(b)}
       </div>
       <div class="row-actions">
         ${PUBLIC_MODE ? "" : `<button class="add-queue-btn" title="${escapeHtml(T("app_add_to_queue_title"))}">+</button>`}
@@ -1825,6 +1863,7 @@
           <div class="result-name">${sourceBadge(b)}<span class="result-name-text">${escapeHtml(b.name || "")}</span>${ratingBadge(b)}</div>
           ${metaLine(b.brewery)}
           ${metaChips(b)}
+          ${badgeHintHtml(b)}
         </div>
         <div class="row-actions" data-beer-id="${b.beerId}" data-wishlist-item-id="${b.wishlistItemId || ""}">
           <button class="add-queue-btn" title="${escapeHtml(T("app_add_to_queue_title"))}">+</button>
