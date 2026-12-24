@@ -32,6 +32,7 @@ from rapidfuzz import fuzz, process
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import auto_toast
+import badge_hints
 import badge_index
 import badge_stats
 import beer_match
@@ -1525,6 +1526,7 @@ async def handle_search(request: web.Request) -> web.Response:
 
     beers = ordered[:20]
     await _annotate_had_it(beers, user_id, token)
+    await _annotate_badge_hints(beers, user_id)
     await _annotate_my_list(beers, user_id)
     group = await _active_group(user_id)
     await _annotate_queue_status(beers, user_id, group["chatId"] if group else None)
@@ -1787,6 +1789,37 @@ def _stand_beers(festival_key: str | None, brewery: str) -> list[dict]:
     return beers
 
 
+# {user_id: (key, Hints)} - building Hints walks the whole history once (~0.2 s for 30k beers), so it is kept until the
+# history, the real badge levels or the day change.
+_badge_hints_cache: dict[int, tuple[tuple, "badge_hints.Hints"]] = {}
+
+
+async def _annotate_badge_hints(beers: list[dict], user_id: int) -> None:
+    """Adds "badgeHint" to the beers not in the user's history. The label is an extra: any failure is logged and the
+    list goes out without it."""
+    try:
+        history = await had_it_index.get_all_beers(user_id)
+        if not history:
+            return
+        earned = await badge_index.get_all(user_id)
+        profile = await user_tokens.get_profile(user_id)
+        is_supporter = bool((profile or {}).get("is_supporter"))
+        key = (len(history), tuple(sorted((n, v.get("level") or 0) for n, v in earned.items())), is_supporter,
+               datetime.date.today())
+        cached = _badge_hints_cache.get(user_id)
+        if cached is None or cached[0] != key:
+            cached = _badge_hints_cache[user_id] = (key, badge_hints.Hints(history, earned, is_supporter))
+        for beer in beers:
+            bid = beer.get("beerId")
+            if bid is None or str(bid) in history or beer.get("hadIt"):
+                continue
+            hint = cached[1].for_beer(beer.get("style"), beer.get("brewery"), beer.get("name"))
+            if hint:
+                beer["badgeHint"] = hint
+    except Exception:
+        logger.exception("badge hints failed for user %s", user_id)
+
+
 async def handle_festival_brewery(request: web.Request) -> web.Response:
     """Full beer list for one brewery, personally annotated with had-it -
     the "drill in" view opened by tapping a brewery pill on the festival
@@ -1818,6 +1851,7 @@ async def handle_festival_brewery(request: web.Request) -> web.Response:
             beer["hadIt"] = result.get("hadIt", False)
             beer["userRating"] = result.get("userRating")
 
+    await _annotate_badge_hints(beers, user_id)
     group = await _active_group(user_id)
     await _annotate_queue_status(beers, user_id, group["chatId"] if group else None)
     return web.json_response({"brewery": brewery, "beers": beers})
@@ -1877,6 +1911,7 @@ async def handle_festival_session(request: web.Request) -> web.Response:
             beer["hadIt"] = result.get("hadIt", False)
             beer["userRating"] = result.get("userRating")
 
+    await _annotate_badge_hints(beers, user_id)
     group = await _active_group(user_id)
     await _annotate_queue_status(beers, user_id, group["chatId"] if group else None)
     beers.sort(key=lambda b: 1 if b.get("hadIt") else 0)

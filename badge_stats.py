@@ -9,6 +9,7 @@ file's own _source/_note for citation and exclusions) - loaded eagerly at
 import time, same convention webapp_server.py already uses for the latter.
 """
 
+import collections
 import datetime
 import json
 import logging
@@ -173,6 +174,10 @@ def compute_progress(beers: dict, is_supporter: bool = False) -> list[dict]:
     check-in's own embedded status - see webapp_server's venue backfill
     loop), never a blanket skip for everyone."""
     rows = []
+    # Each DISTINCT style / country is matched once and weighted by how many beers have it. Matching every beer against
+    # every badge took ~5 s on a 30k-beer history - all of it blocking the event loop (the badges screen).
+    style_counts = collections.Counter(b.get("style") for b in beers.values() if b.get("style"))
+    country_counts = collections.Counter((b.get("country") or "").lower() for b in beers.values())
     for badge in _style_badges:
         if badge.get("first_level_count") and not is_supporter:
             continue
@@ -196,20 +201,24 @@ def compute_progress(beers: dict, is_supporter: bool = False) -> list[dict]:
         # capture just doesn't match yet, catches up on its next resync.
         match_brewery = bool(badge.get("matchBrewery"))
         match_brewery_type = bool(badge.get("matchBreweryType"))
-        current = sum(
-            1 for b in beers.values()
-            if ((style := b.get("style")) and _style_matches(style, exact, substring))
-            or (match_name and (name := b.get("name")) and _style_matches(name, exact, substring))
-            or (match_brewery and (brewery := b.get("brewery")) and _style_matches(brewery, exact, substring))
-            or (match_brewery_type and (btype := b.get("breweryType")) and _style_matches(btype, exact, substring))
-        )
+        if not (match_name or match_brewery or match_brewery_type):
+            current = sum(n for style, n in style_counts.items() if _style_matches(style, exact, substring))
+        else:
+            # a beer counts once however many of its fields match, so these few badges go beer by beer
+            current = sum(
+                1 for b in beers.values()
+                if ((style := b.get("style")) and _style_matches(style, exact, substring))
+                or (match_name and (name := b.get("name")) and _style_matches(name, exact, substring))
+                or (match_brewery and (brewery := b.get("brewery")) and _style_matches(brewery, exact, substring))
+                or (match_brewery_type and (btype := b.get("breweryType")) and _style_matches(btype, exact, substring))
+            )
         # Display tags never leak the "=" marker - it's an internal matching
         # hint, not part of the style name shown to the reader.
         display_tags = [s[1:] if s.startswith("=") else s for s in raw_styles]
         rows.append(_row(badge, current, "style", display_tags))
     for badge in _country_badges:
         wanted = {c.lower() for c in badge.get("countries", [])}
-        current = sum(1 for b in beers.values() if (b.get("country") or "").lower() in wanted)
+        current = sum(country_counts[c] for c in wanted)
         rows.append(_row(badge, current, "country", badge.get("countries", [])))
     return rows
 
@@ -308,6 +317,26 @@ def _special_badge_active(badge: dict, today: datetime.date) -> bool:
     except (KeyError, ValueError):
         return False
     return start <= today <= end
+
+
+def special_badges_for_beer(style: str, country: str, today: datetime.date | None = None) -> list[dict]:
+    """[{"badge", "daysRemaining"}] of the running time-limited badges a beer of this style / from this country
+    counts for. Venue-bound ones are left out - a beer list has no check-in place."""
+    today = today or datetime.date.today()
+    out = []
+    for badge in _special_badges:
+        if not _special_badge_active(badge, today) or badge.get("venueChain"):
+            continue
+        kind, hit = badge.get("kind"), False
+        if kind == "style" and style:
+            exact, substring = _split_style_matchers(badge.get("styles", []))
+            hit = _style_matches(style, exact, substring)
+        elif kind == "country" and country:
+            hit = country.lower() in {c.lower() for c in badge.get("countries", [])}
+        if hit:
+            days = (datetime.date.fromisoformat(badge["activeUntil"]) - today).days
+            out.append({"badge": badge["badge"], "daysRemaining": days})
+    return out
 
 
 def compute_special_badges(beers: dict, today: datetime.date | None = None) -> list[dict]:
