@@ -24,10 +24,15 @@ w.fetch = async (url, opts) => {
     : String(url).includes("/checkin/search")
       ? { beers: [{ beerId: 5, name: "Smoky", brewery: "B", badgeHint: { level: { badge: "<Smoke>", level: 2, left: 1 }, special: { badge: "Week 5", daysRemaining: 2 } } },
                   { beerId: 6, name: "Plain", brewery: "B" }] }
+      : String(url).includes("/badges/get")
+      ? { badges: [{ name: "Far", kind: "style", level: 3, current: 15, nextThreshold: 20, pct: 0, tags: ["A"] },
+                   { name: "<Near>", kind: "style", level: 2, current: 14, nextThreshold: 15, pct: 80, near: 1,
+                     tags: ["Gose", "Bock", "Lambic", "Rye Beer", "Altbier", "Witbier", "<b>x</b>"] }] }
       : {};
   return { ok: true, status: 200, json: async () => body };
 };
 w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener: noop, addEventListener: noop }));
+w.scrollTo = noop; // not implemented in jsdom
 try {
   w.eval(fs.readFileSync(root + "app.js", "utf8"));
 } catch (e) {
@@ -50,6 +55,14 @@ setTimeout(async () => {
   const rows = Array.from(w.document.querySelectorAll("#results .result-row"));
   console.log("hint rows:", rows.length, "labels:", rows.map((r) => r.querySelectorAll(".badge-hint").length).join(","),
     "escaped:", rows.length > 0 && !rows[0].innerHTML.includes("<smoke>"));
+  const badgesButton = w.document.getElementById("badges-bar-btn");
+  badgesButton.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  const nearPill = w.document.querySelector('#badges-sort-pills [data-sort="near"]');
+  nearPill.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const badgeRows = Array.from(w.document.querySelectorAll("#badges-list .badge-row"));
+  console.log("near rows:", badgeRows.length, "tags:", badgeRows.length ? badgeRows[0].querySelector(".badge-row-tags").textContent : "",
+    "escaped:", badgeRows.length > 0 && !badgeRows[0].innerHTML.includes("<b>x</b>"));
   console.log("errors:", errors.length ? JSON.stringify(errors) : "none");
   console.log("usage calls made:", calls.filter((c) => c.includes("/usage")).length);
   console.log("breakdown visible:", box && !box.classList.contains("hidden"));

@@ -1929,8 +1929,13 @@ async def handle_badges_get(request: web.Request) -> web.Response:
     # exact "(Level N)" badge, so it can lag BEHIND compute_progress's own
     # estimate too - that's exactly when personalUrl must NOT be used.
     username = (profile or {}).get("username")
+    earned = await badge_index.get_all(user_id)
+    # "1-4 to a new level" for the screen's filter - the same rule as the list labels, taken before the correction below.
+    near = badge_hints.near_levels(rows, earned)
+    for row in rows:
+        if row["name"] in near:
+            row["near"] = near[row["name"]]
     if username:
-        earned = await badge_index.get_all(user_id)
         for row in rows:
             entry = earned.get(row["name"])
             if not entry:

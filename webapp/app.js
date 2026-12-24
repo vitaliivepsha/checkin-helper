@@ -1295,6 +1295,10 @@
   // doesn't change mid-session.
   function sortedBadges() {
     const list = state.badgesRaw.slice();
+    if (state.badgesSort === "near") {
+      // not a sort only: the badges one or two beers from a level (the server's "near")
+      return list.filter((b) => b.near).sort((a, b) => a.near - b.near || a.name.localeCompare(b.name));
+    }
     if (state.badgesSort === "closest") {
       // Closest to the next level first (pct = progress within the current
       // level); maxed-out badges have no next level, so they go last.
@@ -1334,6 +1338,13 @@
       : "";
   }
 
+  const NEAR_TAGS_SHOWN = 5;
+  function tagSummary(tags) {
+    const all = tags || [];
+    const shown = all.slice(0, NEAR_TAGS_SHOWN).join(", ");
+    return all.length > NEAR_TAGS_SHOWN ? `${shown} +${all.length - NEAR_TAGS_SHOWN}` : shown;
+  }
+
   function renderBadgesList() {
     renderBadgesSubtitle();
     const query = $("badges-search-input").value.trim().toLowerCase();
@@ -1341,11 +1352,14 @@
     if (!state.badgesRaw.length) {
       $("badges-status").textContent = T("app_badges_accumulating");
     } else {
-      $("badges-status").textContent = badges.length ? "" : T("app_nothing_found");
+      const emptyKey = state.badgesSort === "near" && !query ? "app_badges_near_empty" : "app_nothing_found";
+      $("badges-status").textContent = badges.length ? "" : T(emptyKey);
     }
     const listEl = $("badges-list");
     listEl.innerHTML = "";
-    const grid = state.badgesView === "grid";
+    // the near filter is always a list: what to drink (styles / countries) has to be readable
+    const near = state.badgesSort === "near";
+    const grid = state.badgesView === "grid" && !near;
     listEl.classList.toggle("badges-grid", grid);
     const grouped = state.badgesSort === "kind";
     let lastKind = null;
@@ -1395,8 +1409,8 @@
           <img class="badge-row-icon" src="${imgSrc(b.icon)}" alt="">
           <div class="badge-row-main">
             <div class="badge-row-title">${b.done ? doneMark() : ""}${escapeHtml(b.name || "")}</div>
-            <div class="badge-row-progress">${b.current} / ${target}${b.level ? " · " + escapeHtml(T("app_badge_level", { n: b.level })) : ""}</div>
-            <div class="stats-bar"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+            <div class="badge-row-progress">${near ? escapeHtml(T("app_badges_near_left", { n: b.near, level: b.level + 1 })) : `${b.current} / ${target}${b.level ? " · " + escapeHtml(T("app_badge_level", { n: b.level })) : ""}`}</div>
+            ${near ? `<div class="badge-row-tags">${escapeHtml(tagSummary(b.tags))}</div>` : `<div class="stats-bar"><div class="stats-bar-fill" style="width:${pct}%"></div></div>`}
           </div>`;
       }
       row.addEventListener("click", () => openBadgeDetail(b));
@@ -1610,8 +1624,8 @@
     if (!hint) return "";
     const tags = [];
     if (hint.level) {
-      const isNew = hint.level.left === 1;
-      const text = T(isNew ? "app_badge_hint_new" : "app_badge_hint_near", { badge: hint.level.badge, level: hint.level.level });
+      const isNew = hint.level.left === 1; // this very beer completes the level: the filled tag
+      const text = T("app_badge_hint_left", { badge: hint.level.badge, level: hint.level.level, n: hint.level.left });
       tags.push(`<span class="badge-hint${isNew ? " badge-hint-new" : ""}">${ICON_AWARD}<span>${escapeHtml(text)}</span></span>`);
     }
     if (hint.special) {

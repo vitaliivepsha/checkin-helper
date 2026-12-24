@@ -29,12 +29,14 @@ def _history(style, n, brewery="Old Brewery", country="Poland"):
     return {f"{style}-{i}": {"style": style, "brewery": brewery, "country": country, "name": f"b{i}"} for i in range(n)}
 
 
-def test_the_beer_that_completes_a_level_and_the_one_before_it():
+def test_labels_from_four_beers_before_a_level():
     new_level = badge_hints.Hints(_history("Smoked Beer", 9), {}).for_beer("Smoked Beer", "X", "Y")
     assert new_level == {"level": {"badge": "Smoke", "level": 2, "left": 1}}
     near = badge_hints.Hints(_history("Smoked Beer", 8), {}).for_beer("Smoked Beer", "X", "Y")
     assert near["level"]["left"] == 2
-    assert badge_hints.Hints(_history("Smoked Beer", 7), {}).for_beer("Smoked Beer", "X", "Y") == {}    # 3 to go: no label
+    for drunk, left in ((7, 3), (6, 4)):
+        assert badge_hints.Hints(_history("Smoked Beer", drunk), {}).for_beer("Smoked Beer", "X", "Y")["level"]["left"] == left
+    assert badge_hints.Hints(_history("Smoked Beer", 5), {}).for_beer("Smoked Beer", "X", "Y") == {}    # 5 to go: no label
 
 
 def test_a_badge_whose_computed_level_differs_from_the_real_one_is_not_promised():
@@ -69,8 +71,8 @@ def test_a_running_special_badge_is_mentioned_with_its_days_left(monkeypatch):
 
 async def test_only_beers_not_in_the_history_are_labelled(monkeypatch):
     history = _history("Smoked Beer", 9)
-    history["100"] = {"style": "Smoked Beer", "brewery": "B", "name": "had"}   # ten now: the next one is 5 away again
-    del history["Smoked Beer-0"]                                               # keep nine in all
+    history["100"] = {"style": "Smoked Beer", "brewery": "B", "name": "had"}   # one of the nine is beer 100 of the list
+    del history["Smoked Beer-0"]
 
     async def all_beers(user_id):
         return history
@@ -98,3 +100,10 @@ async def test_a_failure_leaves_the_list_as_it_was(monkeypatch):
     beers = [{"beerId": 1}]
     await ws._annotate_badge_hints(beers, 7)
     assert beers == [{"beerId": 1}]
+
+
+def test_the_badges_filter_uses_the_same_rule_as_the_labels():
+    history = _history("Smoked Beer", 9)
+    rows = bs.compute_progress(history) + [{"name": "Venue", "kind": "venue", "done": False, "current": 4, "nextThreshold": 5}]
+    assert badge_hints.near_levels(rows, {}) == {"Smoke": 1}                # venue badges are not something to drink
+    assert badge_hints.near_levels(rows, {"Smoke": {"level": 3}}) == {}     # real level differs: not promised

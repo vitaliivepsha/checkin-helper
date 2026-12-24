@@ -1,7 +1,7 @@
 """What an untried beer would do for a user's badges: the label on festival and search lists.
 
-A level badge is mentioned only when the beer completes its next level (left == 1) or leaves exactly one more to go
-(left == 2) - more than that would label half a list. And only when the level computed from the local history agrees
+A level badge is mentioned when 4, 3, 2 or 1 beers are left to its next level (MAX_LEFT; with 1 left this beer is the
+one that completes it) - a badge that has only just levelled up is left out. And only when the level computed from the local history agrees
 with the real one Untappd reported (badge_index): where they differ the count behind "1 left" cannot be trusted, so
 the badge is left out rather than guessed. Time-limited special badges are mentioned while they are running."""
 
@@ -10,7 +10,7 @@ import datetime
 
 import badge_stats
 
-MAX_LEFT = 2
+MAX_LEFT = 4
 
 
 def _brewery_countries(beers: dict) -> dict[str, str]:
@@ -36,14 +36,26 @@ def _trusted(row: dict, earned: dict) -> bool:
     return real == row["level"]
 
 
+def near_levels(rows: list[dict], earned: dict) -> dict[str, int]:
+    """{badge name: beers left (1 to MAX_LEFT)} of the style/country badges close to their next level whose computed level
+    can be trusted - `rows` as computed, BEFORE any correction from the real levels."""
+    out = {}
+    for row in rows:
+        if row["kind"] not in ("style", "country") or row["done"]:
+            continue
+        left = row["nextThreshold"] - row["current"]
+        if left <= MAX_LEFT and _trusted(row, earned):
+            out[row["name"]] = left
+    return out
+
+
 class Hints:
     def __init__(self, beers: dict, earned: dict, is_supporter: bool = False, today: datetime.date | None = None):
         self._today = today or datetime.date.today()
         self._countries = _brewery_countries(beers)
-        self._rows = [
-            row for row in badge_stats.compute_progress(beers, is_supporter=is_supporter)
-            if not row["done"] and row["nextThreshold"] - row["current"] <= MAX_LEFT and _trusted(row, earned)
-        ]
+        rows = badge_stats.compute_progress(beers, is_supporter=is_supporter)
+        near = near_levels(rows, earned)
+        self._rows = [row for row in rows if row["name"] in near]
 
     def for_beer(self, style: str | None, brewery: str | None, name: str | None) -> dict:
         """{} or any of {"level": {"badge", "level", "left"}, "special": {"badge", "daysRemaining"}}."""
