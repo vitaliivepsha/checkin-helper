@@ -319,24 +319,32 @@ def _special_badge_active(badge: dict, today: datetime.date) -> bool:
     return start <= today <= end
 
 
+def active_special_badges(today: datetime.date | None = None) -> list[dict]:
+    """The catalogue's running style/country badges. Venue-bound ones are left out: neither a beer list nor the
+    check-in feed comparison can tell whether the place counts."""
+    today = today or datetime.date.today()
+    return [
+        b for b in _special_badges
+        if _special_badge_active(b, today) and not b.get("venueChain") and b.get("kind") in ("style", "country")
+    ]
+
+
+def special_badge_matches(badge: dict, style: str, country: str) -> bool:
+    """Whether a beer of this style / from this brewery country counts for the badge."""
+    if badge.get("kind") == "style":
+        exact, substring = _split_style_matchers(badge.get("styles", []))
+        return bool(style) and _style_matches(style, exact, substring)
+    return bool(country) and country.lower() in {c.lower() for c in badge.get("countries", [])}
+
+
 def special_badges_for_beer(style: str, country: str, today: datetime.date | None = None) -> list[dict]:
     """[{"badge", "daysRemaining"}] of the running time-limited badges a beer of this style / from this country
-    counts for. Venue-bound ones are left out - a beer list has no check-in place."""
+    counts for."""
     today = today or datetime.date.today()
-    out = []
-    for badge in _special_badges:
-        if not _special_badge_active(badge, today) or badge.get("venueChain"):
-            continue
-        kind, hit = badge.get("kind"), False
-        if kind == "style" and style:
-            exact, substring = _split_style_matchers(badge.get("styles", []))
-            hit = _style_matches(style, exact, substring)
-        elif kind == "country" and country:
-            hit = country.lower() in {c.lower() for c in badge.get("countries", [])}
-        if hit:
-            days = (datetime.date.fromisoformat(badge["activeUntil"]) - today).days
-            out.append({"badge": badge["badge"], "daysRemaining": days})
-    return out
+    return [
+        {"badge": b["badge"], "daysRemaining": (datetime.date.fromisoformat(b["activeUntil"]) - today).days}
+        for b in active_special_badges(today) if special_badge_matches(b, style, country)
+    ]
 
 
 def compute_special_badges(beers: dict, today: datetime.date | None = None) -> list[dict]:

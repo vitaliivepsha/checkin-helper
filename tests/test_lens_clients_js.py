@@ -39,4 +39,5 @@ def test_the_mini_app_loads_without_errors_and_shows_the_owner_usage_breakdown()
     assert result.returncode == 0, result.stdout + result.stderr
     assert "errors: none" in result.stdout and "breakdown visible: true" in result.stdout
     assert "hint rows: 2 labels: 2,0 escaped: true" in result.stdout, result.stdout
+    assert "year tiles: 6 months: 12 blocks: 5 escaped: true" in result.stdout, result.stdout
     assert "near rows: 1 tags: Gose, Bock, Lambic, Rye Beer, Altbier +2 escaped: true" in result.stdout, result.stdout

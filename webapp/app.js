@@ -286,6 +286,7 @@
     "pending-checkins": "pending-checkins-bar-btn",
     badges: "badges-bar-btn",
     "badge-detail": "badges-bar-btn",
+    year: "badges-bar-btn",
     "festival-map": "festival-map-bar-btn",
   };
 
@@ -347,6 +348,9 @@
     }
     if (name === "brewery-beers") {
       fetchBreweryBeers();
+    }
+    if (name === "year") {
+      fetchYear();
     }
     if (name === "wishlist") {
       fetchWishlist();
@@ -1447,6 +1451,115 @@
       document.querySelectorAll("#badges-sort-pills .pill").forEach((p) => p.classList.toggle("active", p === btn));
       renderBadgesList();
     });
+  });
+
+  // ---- "My year in beer" (badges screen -> button) ----
+  let yearData = null;
+
+  const monthName = (i) => new Date(2000, i, 1).toLocaleDateString(I18N_LANG, { month: "short" }).replace(".", "");
+  const dayName = (iso) => new Date(iso + "T12:00:00").toLocaleDateString(I18N_LANG, { day: "numeric", month: "long" });
+
+  function yearNumbers(s) {
+    return [
+      [s.checkins, "app_year_checkins"], [s.beers, "app_year_beers"], [s.breweries, "app_year_breweries"],
+      [s.styles, "app_year_styles"], [s.countries, "app_year_countries"], [s.avgRating ?? "–", "app_year_avg"],
+    ];
+  }
+
+  function yearLists(s) {
+    return [
+      ["app_year_top_styles", s.topStyles.map(([name, n]) => [name, n])],
+      ["app_year_top_breweries", s.topBreweries.map(([name, n]) => [name, n])],
+      ["app_year_top_countries", s.topCountries.map(([name, n]) => [name, n])],
+      ["app_year_best", s.best.map((b) => [[b.name, b.brewery].filter(Boolean).join(" · "), b.rating])],
+    ];
+  }
+
+  async function fetchYear() {
+    $("year-content").innerHTML = "";
+    $("year-send-status").textContent = "";
+    $("year-send-btn").classList.add("hidden");
+    $("year-status").textContent = T("app_loading");
+    const { ok, data } = await apiPost("/api/checkin/year/get", {});
+    if (!ok) {
+      $("year-status").textContent = T("app_list_load_failed");
+      return;
+    }
+    yearData = data;
+    renderYear();
+  }
+
+  function renderYear() {
+    const { year, complete, stats: s } = yearData;
+    $("year-title").textContent = T("app_year_title", { year });
+    if (!s.checkins) {
+      $("year-status").textContent = T(complete ? "app_year_none" : "app_year_starting", { year });
+      return;
+    }
+    $("year-status").textContent = complete ? "" : T("app_year_collecting", { date: dayName(s.since) });
+    const top = Math.max(...s.months, 1);
+    const block = (title, body) => `<div class="year-block"><h3>${escapeHtml(title)}</h3>${body}</div>`;
+    const line = ([name, value]) => `<div class="year-line"><span>${escapeHtml(String(name ?? ""))}</span><span>${escapeHtml(String(value))}</span></div>`;
+    $("year-content").innerHTML =
+      `<div class="year-numbers">${yearNumbers(s).map(([v, key]) => `<div class="year-number"><b>${escapeHtml(String(v))}</b><span>${escapeHtml(T(key))}</span></div>`).join("")}</div>`
+      + block(T("app_year_by_month"), `<div class="year-months">${s.months.map((n, i) => `<div class="year-month" title="${n}"><i style="height:${Math.round(100 * n / top)}%"></i><small>${escapeHtml(monthName(i))}</small></div>`).join("")}</div>`)
+      + yearLists(s).map(([key, rows]) => (rows.length ? block(T(key), rows.map(line).join("")) : "")).join("")
+      + `<div class="hint">${escapeHtml(T("app_year_busiest", { date: dayName(s.busiestDay.date), n: s.busiestDay.count }))}</div>`;
+    $("year-send-btn").classList.toggle("hidden", PUBLIC_MODE);
+  }
+
+  // The shareable picture: 1080x1350, drawn here so it needs no image library on the server.
+  function drawYearPicture() {
+    const { year, stats: s } = yearData;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const g = canvas.getContext("2d");
+    const font = (size, weight) => { g.font = `${weight || 400} ${size}px -apple-system, "Segoe UI", Roboto, sans-serif`; };
+    const fit = (text, width) => {
+      let out = String(text ?? "");
+      while (out.length > 1 && g.measureText(out).width > width) out = out.slice(0, -2) + "…";
+      return out;
+    };
+    g.fillStyle = "#17151f";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = "#f2f0f7";
+    font(64, 700);
+    g.fillText(T("app_year_title", { year }), 60, 120);
+    yearNumbers(s).forEach(([value, key], i) => {
+      const x = 60 + (i % 3) * 330, y = 250 + Math.floor(i / 3) * 170;
+      g.fillStyle = "#a78bfa";
+      font(76, 700);
+      g.fillText(String(value), x, y);
+      g.fillStyle = "#9b97a8";
+      font(30);
+      g.fillText(T(key), x, y + 44);
+    });
+    yearLists(s).forEach(([key, rows], i) => {
+      const x = 60 + (i % 2) * 500, y = 640 + Math.floor(i / 2) * 350, width = 460;
+      g.fillStyle = "#f2f0f7";
+      font(34, 700);
+      g.fillText(T(key), x, y);
+      rows.slice(0, 5).forEach(([name, value], row) => {
+        font(28);
+        g.fillStyle = "#9b97a8";
+        const right = String(value);
+        const rightWidth = g.measureText(right).width;
+        g.fillText(right, x + width - rightWidth, y + 52 + row * 46);
+        g.fillStyle = "#f2f0f7";
+        g.fillText(fit(name, width - rightWidth - 20), x, y + 52 + row * 46);
+      });
+    });
+    return canvas.toDataURL("image/jpeg", 0.88);
+  }
+
+  $("year-open-btn").addEventListener("click", () => showScreen("year"));
+  $("year-send-btn").addEventListener("click", async () => {
+    const button = $("year-send-btn");
+    button.disabled = true;
+    const { ok } = await apiPost("/api/checkin/year/send", { image: drawYearPicture() });
+    button.disabled = false;
+    $("year-send-status").textContent = T(ok ? "app_year_sent" : "app_year_send_failed");
   });
 
   // ---- Badge detail drill-down ----

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SPLIT_MODULES = ["lens_routes", "checkin_routes", "festival_watch_routes", "festival_map_routes", "settings_routes", "queue_routes", "badges_routes"]
+SPLIT_MODULES = ["lens_routes", "checkin_routes", "festival_watch_routes", "festival_map_routes", "settings_routes", "queue_routes", "badges_routes", "year_routes"]
 CHECKED_FOR_UNDEFINED_NAMES = SPLIT_MODULES + ["webapp_server"]   # the remainder must not name anything it moved away
 
 
