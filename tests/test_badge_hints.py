@@ -29,14 +29,15 @@ def _history(style, n, brewery="Old Brewery", country="Poland"):
     return {f"{style}-{i}": {"style": style, "brewery": brewery, "country": country, "name": f"b{i}"} for i in range(n)}
 
 
-def test_labels_from_four_beers_before_a_level():
+def test_labels_from_five_beers_before_a_level(monkeypatch):
     new_level = badge_hints.Hints(_history("Smoked Beer", 9), {}).for_beer("Smoked Beer", "X", "Y")
     assert new_level == {"level": {"badge": "Smoke", "level": 2, "left": 1}}
     near = badge_hints.Hints(_history("Smoked Beer", 8), {}).for_beer("Smoked Beer", "X", "Y")
     assert near["level"]["left"] == 2
-    for drunk, left in ((7, 3), (6, 4)):
+    for drunk, left in ((7, 3), (6, 4), (5, 5)):
         assert badge_hints.Hints(_history("Smoked Beer", drunk), {}).for_beer("Smoked Beer", "X", "Y")["level"]["left"] == left
-    assert badge_hints.Hints(_history("Smoked Beer", 5), {}).for_beer("Smoked Beer", "X", "Y") == {}    # 5 to go: no label
+    monkeypatch.setattr(bs, "_style_badges", [_badge("Smoke", ["Smoked Beer"], count=10)])
+    assert badge_hints.Hints(_history("Smoked Beer", 4), {}).for_beer("Smoked Beer", "X", "Y") == {}    # 6 to go: no label
 
 
 def test_a_badge_whose_computed_level_differs_from_the_real_one_is_not_promised():
@@ -105,5 +106,5 @@ async def test_a_failure_leaves_the_list_as_it_was(monkeypatch):
 def test_the_badges_filter_uses_the_same_rule_as_the_labels():
     history = _history("Smoked Beer", 9)
     rows = bs.compute_progress(history) + [{"name": "Venue", "kind": "venue", "done": False, "current": 4, "nextThreshold": 5}]
-    assert badge_hints.near_levels(rows, {}) == {"Smoke": 1}                # venue badges are not something to drink
-    assert badge_hints.near_levels(rows, {"Smoke": {"level": 3}}) == {}     # real level differs: not promised
+    assert badge_hints.near_levels(rows, {}) == {"Smoke": 1, "Sour": 5, "Belgium Trip": 5}   # not the venue one: nothing to drink
+    assert "Smoke" not in badge_hints.near_levels(rows, {"Smoke": {"level": 3}})     # real level differs: not promised

@@ -1,7 +1,7 @@
 """What an untried beer would do for a user's badges: the label on festival and search lists.
 
-A level badge is mentioned when 4, 3, 2 or 1 beers are left to its next level (MAX_LEFT; with 1 left this beer is the
-one that completes it) - a badge that has only just levelled up is left out. And only when the level computed from the local history agrees
+A level badge is mentioned when 5 or fewer beers are left to its next level (MAX_LEFT: a level is mostly 5 beers, so
+that includes a badge that has just levelled up; with 1 left this beer is the one that completes it). And only when the level computed from the local history agrees
 with the real one Untappd reported (badge_index): where they differ the count behind "1 left" cannot be trusted, so
 the badge is left out rather than guessed. Time-limited special badges are mentioned while they are running."""
 
@@ -10,7 +10,7 @@ import datetime
 
 import badge_stats
 
-MAX_LEFT = 4
+MAX_LEFT = 5
 
 
 def _brewery_countries(beers: dict) -> dict[str, str]:
