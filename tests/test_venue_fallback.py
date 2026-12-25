@@ -65,3 +65,11 @@ def test_background_loops_on_a_users_token_leave_a_reserve_for_live_check_ins():
                   ws.COMMENT_WATCH_MIN_REMAINING, ws.BADGE_INDEX_SYNC_MIN_REMAINING, ws.NOVELTY_FACTS_MIN_REMAINING,
                   ws.FESTIVAL_WATCH_VENUE_MCP_FALLBACK_MIN_REMAINING):
         assert floor >= ws.BACKGROUND_QUOTA_RESERVE
+
+
+def test_the_floors_order_the_background_loops_by_how_soon_someone_waits_for_them():
+    # comments were starved: auto-toast, polling twice as often with the same floor, took every freed call
+    assert ws.COMMENT_WATCH_MIN_REMAINING < ws.AUTO_TOAST_MIN_REMAINING
+    for floor in (ws.HAD_IT_BACKFILL_MIN_REMAINING, ws.VENUE_BACKFILL_MIN_REMAINING, ws.BADGE_INDEX_SYNC_MIN_REMAINING):
+        assert ws.AUTO_TOAST_MIN_REMAINING < floor < ws.year_routes.YEAR_LOOP_MIN_REMAINING
+    assert ws.COMMENT_WATCH_CHECK_LIMIT == 25      # one call either way: comments under older check-ins are seen too

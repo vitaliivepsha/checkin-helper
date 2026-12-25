@@ -235,7 +235,7 @@ _BUILD_VERSION = str(int(time.time()))
 HAD_IT_BACKFILL_INTERVAL_SECONDS = float(os.environ.get("HAD_IT_BACKFILL_INTERVAL_SECONDS", "30"))
 HAD_IT_BACKFILL_IDLE_SLEEP_SECONDS = float(os.environ.get("HAD_IT_BACKFILL_IDLE_SLEEP_SECONDS", "600"))
 HAD_IT_BACKFILL_PAGE_SIZE = int(os.environ.get("HAD_IT_BACKFILL_PAGE_SIZE", "50"))
-HAD_IT_BACKFILL_MIN_REMAINING = int(os.environ.get("HAD_IT_BACKFILL_MIN_REMAINING", "20"))
+HAD_IT_BACKFILL_MIN_REMAINING = int(os.environ.get("HAD_IT_BACKFILL_MIN_REMAINING", "30"))
 # Full walk only once per calendar month (resync_schedule.full_resync_due) - a
 # cheap top-N "quick" recheck (below) handles day-to-day catch-up far more
 # cheaply; see had_it_index.next_turn's own docstring for the priority order.
@@ -252,7 +252,7 @@ _backfill_task = None  # module-level, keeps the asyncio.create_task result aliv
 VENUE_BACKFILL_INTERVAL_SECONDS = float(os.environ.get("VENUE_BACKFILL_INTERVAL_SECONDS", "45"))
 VENUE_BACKFILL_IDLE_SLEEP_SECONDS = float(os.environ.get("VENUE_BACKFILL_IDLE_SLEEP_SECONDS", "600"))
 VENUE_BACKFILL_PAGE_SIZE = int(os.environ.get("VENUE_BACKFILL_PAGE_SIZE", "25"))
-VENUE_BACKFILL_MIN_REMAINING = int(os.environ.get("VENUE_BACKFILL_MIN_REMAINING", "25"))
+VENUE_BACKFILL_MIN_REMAINING = int(os.environ.get("VENUE_BACKFILL_MIN_REMAINING", "30"))
 # Full walk only once per calendar month - same reasoning as the had-it one
 # above; a cheap daily "quick" recheck of the most recent check-ins (below)
 # handles day-to-day catch-up, including keeping badge_index.py's ground-truth
@@ -335,8 +335,11 @@ COMMENT_WATCH_IDLE_SLEEP_SECONDS = float(os.environ.get("COMMENT_WATCH_IDLE_SLEE
 # check-ins (BACKGROUND_QUOTA_RESERVE, see tests): with floors of 5 and 10 the loops together drained the owner's
 # token to ~7 of 100 and a manual check-in could meet a 429.
 BACKGROUND_QUOTA_RESERVE = 20
-COMMENT_WATCH_MIN_REMAINING = int(os.environ.get("COMMENT_WATCH_MIN_REMAINING", "25"))
-COMMENT_WATCH_CHECK_LIMIT = int(os.environ.get("COMMENT_WATCH_CHECK_LIMIT", "10"))
+# The floors are also the priority: what waits for a person first (live check-ins: the reserve; then a new comment,
+# then auto-toast), history collection last. With comment watch and auto-toast both at 25, auto-toast (every 60 s)
+# took every refill and comments were looked for only when the usage reading had gone stale.
+COMMENT_WATCH_MIN_REMAINING = int(os.environ.get("COMMENT_WATCH_MIN_REMAINING", "20"))
+COMMENT_WATCH_CHECK_LIMIT = int(os.environ.get("COMMENT_WATCH_CHECK_LIMIT", "25"))
 
 _comment_watch_task = None  # module-level, keeps the asyncio.create_task result alive (avoid GC)
 
@@ -405,7 +408,7 @@ _public_search_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="publ
 # cooldown than had_it/venue's own 30-day one is fine.
 BADGE_INDEX_SYNC_INTERVAL_SECONDS = float(os.environ.get("BADGE_INDEX_SYNC_INTERVAL_SECONDS", "60"))
 BADGE_INDEX_SYNC_IDLE_SLEEP_SECONDS = float(os.environ.get("BADGE_INDEX_SYNC_IDLE_SLEEP_SECONDS", "300"))
-BADGE_INDEX_SYNC_MIN_REMAINING = int(os.environ.get("BADGE_INDEX_SYNC_MIN_REMAINING", "25"))
+BADGE_INDEX_SYNC_MIN_REMAINING = int(os.environ.get("BADGE_INDEX_SYNC_MIN_REMAINING", "30"))
 BADGE_INDEX_SYNC_PAGE_SIZE = int(os.environ.get("BADGE_INDEX_SYNC_PAGE_SIZE", "50"))
 BADGE_INDEX_SYNC_RESYNC_COOLDOWN_SECONDS = float(os.environ.get("BADGE_INDEX_SYNC_RESYNC_COOLDOWN_SECONDS", str(24 * 60 * 60)))
 
