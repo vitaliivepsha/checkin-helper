@@ -58,6 +58,7 @@ import untappd_mcp
 import user_tokens
 import venue_index
 import special_badge_dismissals
+import special_reminders
 import deploy_checks
 import input_checks
 import pending_checkins
@@ -2989,6 +2990,7 @@ async def start_webapp_server(
         shop_crawl.init(data_dir)
         pending_checkins.init(data_dir)
         special_badge_dismissals.init(data_dir)
+        special_reminders.init(data_dir)
     port = int(os.environ.get("PORT", 8080))
     aio_app = _build_app()
     runner = web.AppRunner(aio_app, access_log_class=_DstAwareAccessLogger)
@@ -3008,6 +3010,7 @@ async def start_webapp_server(
         _start_shop_crawl()
         _start_badge_index_sync()
         _start_special_badges_sync()
+        special_reminders.start()
 
 
 def _load_festivals_registry() -> list[dict]:

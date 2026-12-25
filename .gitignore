@@ -78,3 +78,4 @@ bot_log.txt*
 
 # Dev-only JS test dependencies (package.json: jsdom for the lens client tests)
 node_modules/
+special_reminders.json
