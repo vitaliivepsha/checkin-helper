@@ -1930,7 +1930,7 @@ async def handle_badges_get(request: web.Request) -> web.Response:
     # estimate too - that's exactly when personalUrl must NOT be used.
     username = (profile or {}).get("username")
     earned = await badge_index.get_all(user_id)
-    # "1-4 to a new level" for the screen's filter - the same rule as the list labels, taken before the correction below.
+    # "1-5 to a new level" for the screen's filter - the same rule as the list labels, taken before the correction below.
     near = badge_hints.near_levels(rows, earned)
     for row in rows:
         if row["name"] in near:
