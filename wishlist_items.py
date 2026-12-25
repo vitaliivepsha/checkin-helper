@@ -68,6 +68,35 @@ async def add_item(user_id: int, beer: dict) -> tuple[dict, bool]:
         return item, True
 
 
+async def sync_list(user_id: int, list_id: int, beers: list[dict], complete: bool) -> dict:
+    """Brings the items that came from one Untappd list up to date: adds the list's new beers, and - only when the
+    whole list was seen (`complete`) - removes those no longer on it. Items added by hand or from another list are
+    never removed. Returns {"added", "removed", "kept", "full"} (full: how many did not fit)."""
+    async with _lock:
+        data = _load()
+        items = data.get(str(user_id), [])
+        wanted = {b["beerId"] for b in beers}
+        removed = 0
+        if complete:
+            remaining = [it for it in items if it.get("sourceList") != list_id or it.get("beerId") in wanted]
+            removed, items = len(items) - len(remaining), remaining
+        have = {it.get("beerId") for it in items}
+        added = kept = full = 0
+        for beer in beers:
+            if beer["beerId"] in have:
+                kept += 1
+                continue
+            if len(items) >= input_checks.MAX_WISHLIST:
+                full += 1
+                continue
+            items.append({"id": uuid.uuid4().hex, **input_checks.beer_fields(beer), "addedAt": int(time.time()), "sourceList": list_id})
+            have.add(beer["beerId"])
+            added += 1
+        data[str(user_id)] = items
+        _save(data)
+        return {"added": added, "removed": removed, "kept": kept, "full": full}
+
+
 async def remove_item(user_id: int, item_id: str) -> bool:
     async with _lock:
         data = _load()

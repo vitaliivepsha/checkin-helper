@@ -73,6 +73,7 @@ POST /api/checkin/year/send handle_year_send
 POST /api/deploy/webhook handle_deploy_webhook
 POST /api/lens/confirm handle_lens_confirm
 POST /api/lens/crawl handle_lens_crawl
+POST /api/lens/list handle_lens_list
 POST /api/lens/lookup handle_lens_lookup
 POST /api/lens/reject handle_lens_reject
 POST /api/lens/review handle_lens_review_send

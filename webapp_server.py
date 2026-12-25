@@ -87,6 +87,7 @@ from lens_routes import (  # noqa: F401  (moved out, audit A1; re-exported so ev
     handle_lens_unconfirm,
     _lens_reresolved_response,
     handle_lens_crawl,
+    handle_lens_list,
     handle_lens_review_send,
     _send_lens_review_batch,
     _send_lens_weekly,
@@ -2841,6 +2842,7 @@ def _build_app() -> web.Application:
     app.router.add_post("/api/lens/reject", handle_lens_reject)
     app.router.add_post("/api/lens/unreject", handle_lens_unreject)
     app.router.add_post("/api/lens/review", handle_lens_review_send)
+    app.router.add_post("/api/lens/list", handle_lens_list)
     app.router.add_post("/api/lens/confirm", handle_lens_confirm)
     app.router.add_post("/api/lens/unconfirm", handle_lens_unconfirm)
     app.router.add_get("/api/lens/report", handle_lens_report)

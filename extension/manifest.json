@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Untappd Had-It Overlay",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "description": "Marks beers you've already had (plus rating + Untappd link) directly on a shop's product listing, using your own check-in history via the checkin-helper bot.",
   "permissions": ["storage"],
   "options_ui": { "page": "options.html", "open_in_tab": true },
@@ -24,6 +24,11 @@
         "https://www.onemorebeer.pl/*"
       ],
       "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://untappd.com/user/*/lists/*"],
+      "js": ["content_list.js"],
       "run_at": "document_idle"
     }
   ]

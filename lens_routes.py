@@ -11,6 +11,7 @@ import asyncio
 import beer_match
 import datetime
 import httpx
+import input_checks
 import json
 import lens_confirmations
 import lens_log
@@ -20,6 +21,7 @@ import shop_crawl
 import time
 import untappd_mcp
 import user_tokens
+import wishlist_items
 import zoneinfo
 
 from web_shared import ws
@@ -448,3 +450,29 @@ async def _run_shop_crawl() -> dict:
         shop_crawl.save_state(state)
         _shop_crawl_running = False
     return state
+
+
+async def handle_lens_list(request: web.Request) -> web.Response:
+    """An Untappd list read off its page by the extension (Untappd has no API for lists) -> the owner's "Мій список".
+    Same X-Lens-Token gate as the lookup."""
+    if not _lens_authorized(request):
+        return ws._json_error("unauthorized", 401)
+    try:
+        body = await request.json()
+    except json.JSONDecodeError:
+        return ws._json_error("invalid_json")
+    list_id, items = body.get("listId"), body.get("items")
+    if not isinstance(list_id, int) or isinstance(list_id, bool) or list_id <= 0:
+        return ws._json_error("invalid_list")
+    if not isinstance(items, list) or not items or len(items) > input_checks.MAX_WISHLIST:
+        return ws._json_error("invalid_items")
+    beers = [
+        b for b in items
+        if isinstance(b, dict) and isinstance(b.get("beerId"), int) and not isinstance(b.get("beerId"), bool) and b["beerId"] > 0
+    ]
+    if not beers:
+        return ws._json_error("invalid_items")
+    # A beer the page could not be read for must not count as "no longer on the list".
+    complete = body.get("complete") is True and len(beers) == len(items)
+    result = await wishlist_items.sync_list(int(ws.AUTO_TOAST_OWNER_ID), list_id, beers, complete)
+    return web.json_response({"ok": True, "result": result})

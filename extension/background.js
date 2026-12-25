@@ -19,7 +19,8 @@ function getApiToken() {
 // --------------------------------------------------------------------------
 
 // The feedback buttons ("not that beer" / "yes, this one" and their undo) - only these paths may be called this way.
-const FEEDBACK_PATHS = new Set(["/api/lens/reject", "/api/lens/unreject", "/api/lens/confirm", "/api/lens/unconfirm"]);
+// ...and /api/lens/list: an Untappd list copied from its page (content_list.js).
+const FEEDBACK_PATHS = new Set(["/api/lens/reject", "/api/lens/unreject", "/api/lens/confirm", "/api/lens/unconfirm", "/api/lens/list"]);
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.type === "lensFeedback") {
