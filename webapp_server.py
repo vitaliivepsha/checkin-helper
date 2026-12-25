@@ -70,6 +70,9 @@ import lens_confirmations
 import lens_review
 import shop_crawl
 import wishlist_sheets
+import year_log
+import year_routes
+from year_routes import handle_year_get, handle_year_send
 
 from lens_routes import (  # noqa: F401  (moved out, audit A1; re-exported so every name keeps working)
     _lens_list_flags,
@@ -2826,6 +2829,8 @@ def _build_app() -> web.Application:
     app.router.add_post("/api/checkin/events/get", handle_events_get)
     app.router.add_post("/api/checkin/events/reply", handle_events_reply)
     app.router.add_post("/api/checkin/badges/get", handle_badges_get)
+    app.router.add_post("/api/checkin/year/get", handle_year_get)
+    app.router.add_post("/api/checkin/year/send", handle_year_send)
     app.router.add_post("/api/checkin/special_badges/get", handle_special_badges_get)
     app.router.add_post("/api/checkin/special_badges/dismiss", handle_special_badges_dismiss)
     app.router.add_post("/api/checkin/style_info", handle_style_info)
@@ -2991,6 +2996,7 @@ async def start_webapp_server(
         pending_checkins.init(data_dir)
         special_badge_dismissals.init(data_dir)
         special_reminders.init(data_dir)
+        year_log.init(data_dir)
     port = int(os.environ.get("PORT", 8080))
     aio_app = _build_app()
     runner = web.AppRunner(aio_app, access_log_class=_DstAwareAccessLogger)
@@ -3011,6 +3017,7 @@ async def start_webapp_server(
         _start_badge_index_sync()
         _start_special_badges_sync()
         special_reminders.start()
+        year_routes.start()
 
 
 def _load_festivals_registry() -> list[dict]:

@@ -68,6 +68,8 @@ POST /api/checkin/venues/nearby handle_venues_nearby
 POST /api/checkin/wishlist/add handle_wishlist_add
 POST /api/checkin/wishlist/list handle_wishlist_list
 POST /api/checkin/wishlist/remove handle_wishlist_remove
+POST /api/checkin/year/get handle_year_get
+POST /api/checkin/year/send handle_year_send
 POST /api/deploy/webhook handle_deploy_webhook
 POST /api/lens/confirm handle_lens_confirm
 POST /api/lens/crawl handle_lens_crawl

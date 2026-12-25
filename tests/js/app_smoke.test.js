@@ -28,6 +28,11 @@ w.fetch = async (url, opts) => {
       ? { badges: [{ name: "Far", kind: "style", level: 3, current: 15, nextThreshold: 20, pct: 0, tags: ["A"] },
                    { name: "<Near>", kind: "style", level: 2, current: 14, nextThreshold: 15, pct: 80, near: 1,
                      tags: ["Gose", "Bock", "Lambic", "Rye Beer", "Altbier", "Witbier", "<b>x</b>"] }] }
+      : String(url).includes("/year/get")
+      ? { year: 2026, complete: false, stats: { checkins: 3, beers: 3, breweries: 2, styles: 2, countries: 1, avgRating: 3.9,
+          topStyles: [["<IPA>", 2]], topBreweries: [["B", 2]], topCountries: [["Poland", 3]],
+          best: [{ name: "Top", brewery: "B", rating: 4.5, bid: 1 }], months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2],
+          busiestDay: { date: "2026-12-01", count: 2 }, since: "2026-10-02" } }
       : {};
   return { ok: true, status: 200, json: async () => body };
 };
@@ -63,6 +68,11 @@ setTimeout(async () => {
   const badgeRows = Array.from(w.document.querySelectorAll("#badges-list .badge-row"));
   console.log("near rows:", badgeRows.length, "tags:", badgeRows.length ? badgeRows[0].querySelector(".badge-row-tags").textContent : "",
     "escaped:", badgeRows.length > 0 && !badgeRows[0].innerHTML.includes("<b>x</b>"));
+  w.document.getElementById("year-open-btn").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  const year = w.document.getElementById("year-content");
+  console.log("year tiles:", year.querySelectorAll(".year-number").length, "months:", year.querySelectorAll(".year-month").length,
+    "blocks:", year.querySelectorAll(".year-block").length, "escaped:", !year.innerHTML.includes("<ipa>"));
   console.log("errors:", errors.length ? JSON.stringify(errors) : "none");
   console.log("usage calls made:", calls.filter((c) => c.includes("/usage")).length);
   console.log("breakdown visible:", box && !box.classList.contains("hidden"));
