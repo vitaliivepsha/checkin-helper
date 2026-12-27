@@ -10,11 +10,6 @@
     "foundAt": "2026-11-05"
   },
   {
-    "url": "https://untappd.com/blog/new-badge-flying-saucer-yule-fuel/1986",
-    "note": "Flying Saucer Yule Fuel badge (Dec 12-26, 2026, per the post's own badge-criteria line; the post's body text says 'now through December 26th' which may imply an earlier open date, but Dec 12 is the explicitly stated start): criteria is 'check in at any one (1) Flying Saucer location' - a venue-chain match, not a beer style or country, which this schema's kind:style/kind:country matcher can't compute. Badge artwork found: https://assets.untappd.com/promo/2df19b0e2c__Yule_Fuel_blog.jpg (captioned 'Flying Saucer Yule Fuel Badge').",
-    "foundAt": "2026-12-24"
-  },
-  {
     "url": "https://untappd.com/blog/new-badge-bar-fly/1973",
     "note": "Bar Fly badge (started Nov 13, 2026, no stated end date): earned by checking in at a beer bar (a verified venue type on Untappd), not a style or country. special_badges.json's reader only computes kind:style/kind:country, so this venue-type criterion can't be modeled here. No explicit activeUntil given in the post, so can't even tell if this is time-limited (vs. a new permanent badge, which would be out of scope for this file entirely) - re-check the post or badges.untappd.com for a sunset date.",
     "foundAt": "2026-11-14"
